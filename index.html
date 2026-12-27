@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>کاورساز نظری هوم</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#15213d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="برنامه‌ی ساخت کاور ریلز اینستاگرام با متن فارسی. عکس اضافه می‌کنید، قالب، فونت، رنگ و سایه را تنظیم می‌کنید، متن را جابه‌جا و خروجی را ذخیره می‌کنید.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;900&family=Lalezar&family=Cairo:wght@500;900&family=Marhey:wght@500;700&family=Amiri:wght@400;700&display=swap">
+<style>
+:root{--bg:#eef0f4;--card:#fff;--ink:#15213d;--line:#c9cfdb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a30;--card:#1a2744;--ink:#eef1f8;--line:#34456b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101a30;--card:#1a2744;--ink:#eef1f8;--line:#34456b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px Vazirmatn,Tahoma,sans-serif}
+main{display:flex;flex-wrap:wrap;gap:16px;padding:12px;justify-content:center;align-items:flex-start}
+#stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);width:100%;max-width:360px;text-align:center;padding-bottom:6px}
+canvas{width:min(100%,25vh);height:auto;border-radius:12px;touch-action:none;cursor:move}
+#panel{width:100%;max-width:420px;display:grid;gap:10px}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:10px;display:grid;gap:8px;min-width:0}
+label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+input[type=text],select{flex:1;min-width:0}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+input[type=range]{flex:1;border:0}input[type=color]{width:48px;height:34px;padding:2px}
+button{cursor:pointer}#save{background:#ffd21f;color:#15213d;font-weight:900;padding:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row button{flex:1}
+#tpl button{flex:0 0 31%;height:96px;font-size:18px;border:0;line-height:1.6}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+[hidden]{display:none!important}
+#out img{max-width:100%}
+@media(min-width:820px){canvas{width:min(100%,47vh)}}
+</style>
+</head>
+<body>
+<main>
+<div id="stage"><canvas id="c" width="1080" height="1920" aria-label="پیش‌نمایش کاور"></canvas><div>با دو انگشت زوم کن؛ متن، لوگو و عکس را با یک انگشت بکش.</div></div>
+<div id="panel">
+<div id="help"><fieldset><legend>شروع سریع</legend><div>۱. از «قالب» یکی را انتخاب کن.<br>۲. در «عکس» عکست را اضافه کن.<br>۳. در «متن» بنویس و روی تصویر جابه‌جا کن.</div><button id="ok">فهمیدم</button></fieldset></div>
+<div class="row tabs" id="tabs"></div>
+<button id="undo">واگرد</button>
+<fieldset><legend>عکس</legend>
+<label>اندازه <select id="fmt"><option value="1920">ریلز و استوری ۹:۱۶</option><option value="1350">پست ۴:۵</option><option value="1080">مربع</option></select></label>
+<label>عکس «بعد» <input type="file" id="file2" accept="image/*"></label><button id="no2">حذف قبل و بعد</button>
+<input type="file" id="file" accept="image/*" aria-label="افزودن عکس">
+<label>بزرگ‌نمایی <input type="range" id="zoom" min="1" max="3" step=".01" value="1"></label>
+<label>نور <input type="range" id="bri" min="50" max="180" value="100"></label>
+<label>کنتراست <input type="range" id="con" min="50" max="160" value="100"></label>
+<label>راهنمای برش <input type="checkbox" id="guide"></label></fieldset>
+<fieldset><legend>لوگو و آیکون</legend>
+<input type="file" id="logofile" accept="image/*" aria-label="افزودن لوگو">
+<label>اندازه‌ی لوگو <input type="range" id="ls" min="60" max="500" value="200"></label>
+<button id="nologo">حذف لوگو</button>
+<label>آیکون <select id="icon"><option value="">بدون آیکون</option><option value="sofa" selected>مبل</option><option value="chair">صندلی</option><option value="lamp">چراغ</option></select></label></fieldset>
+<fieldset><legend>قالب‌ها</legend><div class="row" id="tpl"></div></fieldset>
+<fieldset><legend>متن</legend>
+<label>خط کوچک <input type="text" id="t1" value="۳ نکته‌ی مهم"></label>
+<label>تیتر <input type="text" id="t2" value="این اشتباه را نکن!"></label>
+<label>برند <input type="text" id="t3" value="نام برند تو"></label>
+<label>فونت <select id="font"><option value="Vazirmatn">وزیرمتن</option><option value="Lalezar">لاله‌زار</option><option value="Cairo">قاهره</option><option value="Marhey">مرحی</option><option value="Amiri">امیری</option></select></label>
+<label>اندازه‌ی خط کوچک <input type="range" id="s1" min="30" max="100" value="54"></label>
+<label>اندازه‌ی تیتر <input type="range" id="s2" min="60" max="220" value="128"></label></fieldset>
+<fieldset><legend>حذف پس‌زمینه‌ی ساده</legend><div>فقط برای عکس با پس‌زمینه‌ی یک‌دست، مثل دیوار سفید.</div>
+<label>حساسیت <input type="range" id="tol" min="5" max="100" value="30"></label>
+<label>رنگ پس‌زمینه‌ی جدید <input type="color" id="bgc" value="#f3eee6"></label>
+<div class="row"><button id="cut">حذف پس‌زمینه</button><button id="uncut">بازگرداندن</button></div></fieldset>
+<fieldset><legend>چیدمان متن</legend>
+<label>فاصله‌ی خط‌ها <input type="range" id="lh" min="100" max="200" value="135"></label>
+<label>تراز <select id="al"><option value="">وسط</option><option value="right">راست</option><option value="left">چپ</option></select></label>
+<label>چرخش تیتر <input type="range" id="rot" min="-30" max="30" value="0"></label>
+<button id="add">افزودن متن دلخواه</button>
+<label>متن <input type="text" id="et"></label><label>اندازه <input type="range" id="es" min="30" max="200" value="70"></label><label>رنگ <input type="color" id="ec" value="#ffffff"></label><label>چرخش <input type="range" id="er" min="-45" max="45" value="0"></label><button id="del">حذف این متن</button></fieldset>
+<fieldset><legend>رنگ‌ها</legend>
+<label>کلمه‌ی رنگی <input type="text" id="hw" placeholder="مثلاً مبلت"></label>
+<label>رنگ آن کلمه <input type="color" id="hc" value="#ff5a3c"></label>
+<label>تیتر <input type="color" id="c2"></label>
+<label>خط کوچک <input type="color" id="c1"></label>
+<label>نوار پشت خط کوچک <input type="color" id="bar"></label>
+<label>نمایش نوار <input type="checkbox" id="showbar"></label></fieldset>
+<fieldset><legend>دور و سایه‌ی متن</legend>
+<label>ضخامت دور <input type="range" id="stroke" min="0" max="14" value="0"></label>
+<label>رنگ دور <input type="color" id="sc" value="#000000"></label>
+<label>سایه <input type="range" id="shadow" min="0" max="50" value="18"></label></fieldset>
+<fieldset><legend>سایه (هاور)</legend>
+<div hidden><input type="color" id="shade"><input type="range" id="op" min="0" max="100"></div><div id="parts"></div></fieldset>
+<label>سبک <select id="slot"><option value="">آموزش</option><option value="2">معرفی محصول</option><option value="3">تخفیف</option></select></label>
+<div class="row"><button id="keep">ذخیره‌ی سبک من</button><button id="mine">بازگشت به سبک من</button></div>
+<button id="save">ذخیره‌ی کاور</button>
+<div id="out" role="status"></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d');
+const T={
+'پادکستی':{c2:'#ffd21f',c1:'#15213d',bar:'#ffffff',showbar:true,shade:'#0d2250',top:15,bot:60,op:95,font:'Vazirmatn',y:[1120,1280,1580]},
+'مینیمال لوکس':{c2:'#f6ecd9',c1:'#d8b878',bar:'#2b1d14',showbar:false,shade:'#2b1d14',top:25,bot:50,op:88,font:'Amiri',y:[1150,1300,1590]},
+'جسور':{c2:'#ffffff',c1:'#ffffff',bar:'#d7261e',showbar:true,shade:'#000000',top:0,bot:55,op:90,font:'Lalezar',y:[1120,1290,1590]},
+'تیتر بالا':{c2:'#ffffff',c1:'#1f3d2b',bar:'#e9e2cf',showbar:true,shade:'#1f3d2b',top:55,bot:20,op:92,font:'Cairo',y:[360,520,1590]}};
+let img=null,z={x:0,y:0},pos=[],boxes=[],drag=null,logo=null,logoSrc='',lp={x:540,y:400},lbox=null;
+const ICON={sofa:'M5 11V8a2 2 0 012-2h10a2 2 0 012 2v3M3 11a2 2 0 012 2v1h14v-1a2 2 0 114 0v5H1v-5a2 2 0 012-2M4 18v2M20 18v2',chair:'M7 12V4h10v8M5 12h14v3H5zM7 15v6M17 15v6',lamp:'M8 3h8l3 8H5zM12 11v9M8 21h8'};
+const KEYS=['c1','c2','bar','showbar','shade','top','bot','op','font','s1','s2','icon','hc','ls','fmt','stroke','sc','shadow','lh','al','rot','bgc','tl','tr','bl','br'];
+const PARTS=[['top','سایه‌ی بالا'],['bot','سایه‌ی پایین'],['tl','گوشه‌ی بالا چپ'],['tr','گوشه‌ی بالا راست'],['bl','گوشه‌ی پایین چپ'],['br','گوشه‌ی پایین راست']];
+const onId=id=>id=='top'||id=='bot'?'on_'+id:id;
+PARTS.forEach(([id,name])=>{const edge=id=='top'||id=='bot',size=edge?id:'sz_'+id,d=document.createElement('div');d.innerHTML=`<label>${name} <input type="checkbox" id="${onId(id)}"></label><div id="sub_${id}" hidden><label>اندازه <input type="range" id="${size}" min="${edge?0:200}" max="${edge?100:1600}" value="${edge?30:900}"></label><label>غلظت <input type="range" id="op_${id}" min="0" max="100" value="90"></label><label>رنگ <input type="color" id="col_${id}"></label></div>`;$('parts').append(d);KEYS.push('col_'+id,'op_'+id);if(edge)KEYS.push('on_'+id);else KEYS.push(size);$(onId(id)).onchange=()=>{if(edge&&$(onId(id)).checked&&+$(id).value==0){$(id).value=30;draw()}}});
+const sync=()=>{PARTS.forEach(([id])=>{$('col_'+id).value=$('shade').value;$('op_'+id).value=$('op').value});$('on_top').checked=+$('top').value>0;$('on_bot').checked=+$('bot').value>0};
+let extra=[],sel=null,orig=null;
+const showSel=()=>{if(sel){$('et').value=sel.t;$('es').value=sel.s;$('ec').value=sel.c;$('er').value=sel.r}};
+let img2=null,z2={x:0,y:0};const HIST=[];
+const val=k=>{const e=$(k);return e.type=='checkbox'?e.checked:e.value},set=v=>{for(const k in v){const e=$(k);if(!e)continue;if(e.type=='checkbox')e.checked=v[k];else e.value=v[k]}};
+const snap=()=>JSON.stringify({v:Object.fromEntries([...KEYS,'t1','t2','t3','hw','zoom','bri','con','guide'].map(k=>[k,val(k)])),pos,lp,z,z2,extra,logo:logoSrc});
+function commit(){const s=snap();if(s!==HIST[HIST.length-1]){HIST.push(s);if(HIST.length>40)HIST.shift()}}
+const put=(s,a,b)=>{const n=+$('stroke').value;if(n){x.lineWidth=n*2;x.lineJoin='round';x.strokeStyle=$('sc').value;x.strokeText(s,a,b)}x.fillText(s,a,b)};
+function half(im,o,left,H){const k=Math.max(540/im.width,H/im.height)*$('zoom').value,w=im.width*k,h=im.height*k,mx=(w-540)/2,my=(h-H)/2;o.x=Math.max(-mx,Math.min(mx,o.x));o.y=Math.max(-my,Math.min(my,o.y));x.save();x.beginPath();x.rect(left,0,540,H);x.clip();x.filter=`brightness(${$('bri').value}%) contrast(${$('con').value}%)`;x.drawImage(im,left+o.x-mx,o.y-my,w,h);x.restore()}
+function setLogo(src){logoSrc=src;if(!src){logo=null;draw();return}const i=new Image();i.onload=()=>{logo=i;draw();commit()};i.src=src}
+function load(){try{const s=JSON.parse(localStorage.getItem('style'+$('slot').value));if(!s)return false;set({fmt:'1920',...s.v});if(!s.v.col_top)sync();c.height=+$('fmt').value;pos=s.pos.map(p=>({...p,b:p.b??p.y>960}));lp=s.lp;setLogo(s.logo||'');draw();return true}catch(e){return false}}
+function apply(n){const t=T[n];for(const k in t){if(k=='y')continue;const e=$(k);if(e.type=='checkbox')e.checked=t[k];else e.value=t[k]}sync();const d=c.height-1920;pos=t.y.map(y=>({x:540,y:y>960?y+d:y*c.height/1920,b:y>960}));draw()}
+function lines(s,max){const out=[];let l='';for(const w of s.split(' ')){const n=l?l+' '+w:w;if(l&&x.measureText(n).width>max){out.push(l);l=w}else l=n}if(l)out.push(l);return out}
+function grad(from,to,h,id){const g=x.createLinearGradient(0,from,0,to),col=$('col_'+id).value,a=Math.round($('op_'+id).value*2.55).toString(16).padStart(2,'0');g.addColorStop(0,col+a);g.addColorStop(.45,col+a);g.addColorStop(1,col+'00');if(h){x.fillStyle=g;x.fillRect(0,Math.min(from,to),1080,h)}}
+function draw(clean){
+const H=c.height;x.clearRect(0,0,1080,H);x.fillStyle=$('bgc').value;x.fillRect(0,0,1080,H);
+if(img&&img2){half(img,z,540,H);half(img2,z2,0,H);x.fillStyle='#fff';x.fillRect(536,0,8,H);x.font='900 52px Vazirmatn,Tahoma';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';[['قبل',810],['بعد',270]].forEach(([t,a])=>{x.fillStyle='#000a';x.fillRect(a-90,H*.17,180,90);x.fillStyle='#fff';x.fillText(t,a,H*.17+45)})}
+else if(img){const k=Math.max(1080/img.width,H/img.height)*$('zoom').value,w=img.width*k,h=img.height*k,mx=(w-1080)/2,my=(h-H)/2;z.x=Math.max(-mx,Math.min(mx,z.x));z.y=Math.max(-my,Math.min(my,z.y));x.filter=`brightness(${$('bri').value}%) contrast(${$('con').value}%)`;x.drawImage(img,z.x-mx,z.y-my,w,h);x.filter='none'}
+else{x.fillStyle='#8b94a6';x.fillRect(0,0,1080,H);x.fillStyle='#fff';x.font='60px Vazirmatn,Tahoma';x.textAlign='center';x.direction='rtl';x.fillText('عکس خودت را اضافه کن',540,H*.42)}
+PARTS.forEach(([id])=>$('sub_'+id).hidden=!$(onId(id)).checked);
+const th=$('top').value*H/100,bh=$('bot').value*H/100;if($('on_top').checked)grad(0,th,th,'top');if($('on_bot').checked)grad(H,H-bh,bh,'bot');
+[['tl',0,0],['tr',1080,0],['bl',0,H],['br',1080,H]].forEach(([id,cx,cy])=>{if(!$(id).checked)return;const r=+$('sz_'+id).value,g=x.createRadialGradient(cx,cy,0,cx,cy,r),col=$('col_'+id).value,a=Math.round($('op_'+id).value*2.55).toString(16).padStart(2,'0');g.addColorStop(0,col+a);g.addColorStop(.35,col+a);g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,1080,H)});
+x.textAlign='center';x.textBaseline='middle';x.direction='rtl';boxes=[];
+[['t1',+$('s1').value,500],['t2',+$('s2').value,900],['t3',42,500]].forEach(([id,s,wt],i)=>{
+const f=$('font').value;if(f=='Marhey'||f=='Amiri')wt=wt>500?700:(f=='Amiri'?400:500);
+const ic=i==0&&ICON[$('icon').value],M=ic?780:940;let L;for(;;){x.font=`${wt} ${s}px "${f}",Tahoma`;L=lines($(id).value.trim(),M);if(s<=30||(L.length<=(i==1?2:1)&&L.every(l=>x.measureText(l).width<=M)))break;s-=4}const lh=s*$('lh').value/100;if(!L.length)return;
+const p=pos[i],w=Math.max(...L.map(l=>x.measureText(l).width)),h=lh*L.length,cy=p.y+(h-lh)/2;
+if(i==0&&$('showbar').checked){x.fillStyle=$('bar').value;x.beginPath();const a=p.x-w/2-36,b=cy-h/2-10;if(x.roundRect)x.roundRect(a,b,w+72,h+20,28);else x.rect(a,b,w+72,h+20);x.fill()}
+x.fillStyle=i==1?$('c2').value:i==0?$('c1').value:'#ffffff';
+const base=x.fillStyle,clear=s=>s.replace(/[!؟?.،,:]/g,''),hw=$('hw').value.trim().split(' ').map(clear);
+x.shadowColor='#000c';x.shadowBlur=+$('shadow').value;
+x.save();if(i==1){x.translate(p.x,cy);x.rotate($('rot').value*Math.PI/180);x.translate(-p.x,-cy)}L.forEach((l,j)=>{const y=cy-h/2+lh*(j+.5),ws=l.split(' '),cx=p.x+({right:1,left:-1}[$('al').value]||0)*(w-x.measureText(l).width)/2;if(!ws.some(v=>v&&hw.includes(clear(v)))){x.fillStyle=base;put(l,cx,y);return}let r=cx+x.measureText(l).width/2;x.textAlign='right';ws.forEach(v=>{x.fillStyle=hw.includes(clear(v))?$('hc').value:base;put(v,r,y);r-=x.measureText(v+' ').width});x.textAlign='center'});x.shadowColor='transparent';x.restore();
+if(ic){x.save();x.translate(p.x+w/2+96,cy);x.fillStyle=$('bar').value;x.beginPath();x.arc(0,0,52,0,7);x.fill();x.scale(2.6,2.6);x.translate(-12,-12);x.strokeStyle=$('c1').value;x.lineWidth=1.8;x.lineCap=x.lineJoin='round';x.stroke(new Path2D(ic));x.restore()}
+boxes[i]={w:w+72,h:h+30,cy}});
+extra.forEach(t=>{x.save();x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.font=`900 ${t.s}px "${$('font').value}",Tahoma`;x.textAlign='center';x.fillStyle=t.c;x.shadowColor='#000c';x.shadowBlur=+$('shadow').value;put(t.t,0,0);t.w=x.measureText(t.t).width+40;t.h=t.s*1.5;x.restore()});
+lbox=null;if(logo){const w=+$('ls').value,h=w*logo.height/logo.width;x.drawImage(logo,lp.x-w/2,lp.y-h/2,w,h);lbox={w,h}}
+if(clean!==true&&drag&&drag.o!==z&&drag.o!==z2&&drag.o.x==540){x.fillStyle='#00e5ff';x.fillRect(538,0,4,H)}
+if($('guide').checked&&clean!==true&&H==1920){x.save();x.lineWidth=4;x.setLineDash([20,16]);x.font='32px Tahoma';x.textAlign='center';[[240,1440,'#00e5ff','نمای پیج ۳:۴'],[285,1350,'#ff4fa3','نمای فید ۴:۵']].forEach(([y,h,col,t],n)=>{x.strokeStyle=x.fillStyle=col;x.strokeRect(2,y,1076,h);x.fillText(t,n?300:780,y+(n?30:-24))});x.restore()}
+}
+const pt=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*1080/r.width,y:(e.clientY-r.top)*c.height/r.height}};
+const F=new Map();
+function zoomAt(m,r){const s=$('zoom'),a=+s.value,b=Math.max(1,Math.min(3,a*r));s.value=b;const k=s.value/a;z.x=m.x-540+(540+z.x-m.x)*k;z.y=m.y-c.height/2+(c.height/2+z.y-m.y)*k;if(img2){z.x=(z.x-(m.x-540)*(1-k));z2.x*=k;z2.y*=k}}
+const two=()=>{const[a,b]=[...F.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+c.onwheel=e=>{if(!img)return;e.preventDefault();zoomAt(pt(e),e.deltaY<0?1.06:1/1.06);draw()};
+c.onpointerdown=e=>{const p=pt(e);F.set(e.pointerId,p);c.setPointerCapture(e.pointerId);if(F.size>1){drag=null;return}const i=boxes.findIndex((b,i)=>b&&Math.abs(p.x-pos[i].x)<b.w/2&&Math.abs(p.y-b.cy)<b.h/2);const onLogo=lbox&&Math.abs(p.x-lp.x)<lbox.w/2&&Math.abs(p.y-lp.y)<lbox.h/2;const ex=!onLogo&&[...extra].reverse().find(t=>Math.abs(p.x-t.x)<t.w/2&&Math.abs(p.y-t.y)<t.h/2);if(ex){sel=ex;showSel()}drag={o:onLogo?lp:ex||(i<0?(img&&img2&&p.x<540?z2:z):pos[i]),p}};
+c.onpointermove=e=>{if(!F.has(e.pointerId))return;const p=pt(e);
+if(F.size>1){const o=two();F.set(e.pointerId,p);const n=two();if(img){z.x+=n.x-o.x;z.y+=n.y-o.y;if(o.d>0)zoomAt(n,n.d/o.d);draw()}return}
+F.set(e.pointerId,p);if(!drag)return;const o=drag.o,r=drag.r||(drag.r={x:o.x,y:o.y});r.x+=p.x-drag.p.x;r.y+=p.y-drag.p.y;drag.p=p;o.x=o!==z&&o!==z2&&Math.abs(r.x-540)<25?540:r.x;o.y=r.y;draw()};
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{F.delete(e.pointerId);const p=[...F.values()][0];drag=F.size==1?{o:z,p}:null;draw();commit()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{img=i;z={x:0,y:0};draw()};i.onerror=()=>$('out').textContent='این عکس باز نشد؛ یک عکس JPG یا PNG انتخاب کن.';i.src=r.result};r.readAsDataURL(f)};
+function fonts(){const f=$('font').value,s=$('t1').value+$('t2').value+$('t3').value;Promise.all(['400','500','700','900'].map(w=>document.fonts.load(`${w} 40px "${f}"`,s))).then(draw,draw)}
+$('panel').addEventListener('input',e=>{if(e.target.type!='file'){draw();fonts()}});
+$('logofile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,600/Math.max(i.width,i.height)),t=document.createElement('canvas');t.width=i.width*k;t.height=i.height*k;t.getContext('2d').drawImage(i,0,0,t.width,t.height);URL.revokeObjectURL(u);setLogo(t.toDataURL())};i.onerror=()=>$('out').textContent='این لوگو باز نشد؛ یک فایل PNG یا JPG انتخاب کن.';i.src=u};
+$('nologo').onclick=()=>{$('logofile').value='';setLogo('')};
+$('keep').onclick=()=>{const v={};KEYS.forEach(k=>{const e=$(k);v[k]=e.type=='checkbox'?e.checked:e.value});try{localStorage.setItem('style'+$('slot').value,JSON.stringify({v,pos,lp,logo:logoSrc}));$('out').textContent='سبک تو ذخیره شد.'}catch(e){$('out').textContent='سبک ذخیره نشد؛ حافظه‌ی مرورگر در دسترس نیست.'}};
+$('mine').onclick=()=>{if(load())fonts();else $('out').textContent='هنوز سبکی ذخیره نکرده‌ای.'};
+[['شیک','#f3e9d2','#f3e9d2','#000000',false,'#1c1c1c',0,55,'Amiri'],['تخفیف','#ffffff','#c8102e','#ffffff',true,'#c8102e',20,55,'Lalezar'],['آموزشی','#ffffff','#0b3d3a','#ffd166',true,'#0b3d3a',10,60,'Cairo'],['محصول','#3a2a1c','#ffffff','#8a5a36',true,'#efe6d8',0,50,'Vazirmatn'],['بنفش','#ffe66d','#2d1457','#ffffff',true,'#2d1457',20,60,'Marhey'],['زیتونی','#f4f1de','#f4f1de','#606c38',true,'#283618',15,55,'Cairo'],['روشن','#1d1d1f','#1d1d1f','#ffffff',false,'#ffffff',35,45,'Vazirmatn'],['آبی','#7ee8fa','#04243d','#ffffff',true,'#04243d',0,65,'Lalezar']].forEach(([n,c2,c1,bar,showbar,shade,top,bot,font])=>T[n]={c2,c1,bar,showbar,shade,top,bot,op:92,font,y:[1130,1290,1590]});
+for(const n in T){const t=T[n],b=document.createElement('button');b.textContent=n;b.style.cssText=`background:linear-gradient(#777 20%,${t.shade} 75%);color:${t.c2};font-family:${t.font};text-shadow:0 0 4px ${t.shade}`;b.onclick=()=>{apply(n);fonts()};$('tpl').append(b)}
+const TABS={'قالب':['قالب‌ها'],'عکس':['عکس','حذف پس‌زمینه‌ی ساده','لوگو و آیکون'],'متن':['متن','چیدمان متن'],'رنگ':['رنگ‌ها','دور و سایه‌ی متن','سایه (هاور)']};
+function tab(n){document.querySelectorAll('#panel>fieldset').forEach(f=>f.hidden=!TABS[n].includes(f.querySelector('legend').textContent));for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent==n)}
+for(const n in TABS){const b=document.createElement('button');b.textContent=n;b.onclick=()=>tab(n);$('tabs').append(b)}
+tab('قالب');
+try{$('help').hidden=!!localStorage.getItem('seen')}catch(e){}
+$('ok').onclick=()=>{$('help').hidden=true;try{localStorage.setItem('seen','1')}catch(e){}};
+$('add').onclick=()=>{sel={t:'متن تو',x:540,y:c.height/2,s:70,c:'#ffffff',r:0};extra.push(sel);showSel();draw()};
+['et','es','ec','er'].forEach(id=>$(id).oninput=()=>{if(sel)Object.assign(sel,{t:$('et').value,s:+$('es').value,c:$('ec').value,r:+$('er').value})});
+$('del').onclick=()=>{extra=extra.filter(t=>t!==sel);sel=null;$('et').value='';draw()};
+$('cut').onclick=()=>{if(!img){$('out').textContent='اول یک عکس اضافه کن.';return}orig=orig&&orig.cut===img?orig:{src:img};const s=orig.src,k=Math.min(1,1400/Math.max(s.width,s.height)),t=document.createElement('canvas'),W=t.width=Math.round(s.width*k),H=t.height=Math.round(s.height*k),g=t.getContext('2d');g.drawImage(s,0,0,W,H);const d=g.getImageData(0,0,W,H),a=d.data,seen=new Uint8Array(W*H),q=[],lim=(+$('tol').value)**2*3;
+const push=(i,r,gr,b)=>{if(seen[i])return;const j=i*4;if((a[j]-r)**2+(a[j+1]-gr)**2+(a[j+2]-b)**2<lim){seen[i]=1;q.push(i,r,gr,b)}};
+const edge=i=>push(i,a[i*4],a[i*4+1],a[i*4+2]);for(let i=0;i<W;i++){edge(i);edge(W*(H-1)+i)}for(let i=0;i<H;i++){edge(i*W);edge(i*W+W-1)}
+while(q.length){const b=q.pop(),gr=q.pop(),r=q.pop(),i=q.pop();a[i*4+3]=0;if(i%W)push(i-1,r,gr,b);if(i%W<W-1)push(i+1,r,gr,b);if(i>=W)push(i-W,r,gr,b);if(i<W*(H-1))push(i+W,r,gr,b)}
+g.putImageData(d,0,0);img=orig.cut=t;draw()};
+$('uncut').onclick=()=>{if(orig&&orig.cut===img){img=orig.src;draw()}};
+const dl=Promise.resolve({save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}});
+$('save').onclick=async()=>{draw(true);const pr=new Promise(r=>c.toBlob(r,'image/png'));const url=c.toDataURL();draw();const blob=await pr;const d=await dl;
+if(d){try{await d.save({filename:'cover.png',data:blob});$('out').textContent='کاور ذخیره شد.'}catch(e){$('out').textContent='ذخیره انجام نشد؛ دوباره دکمه را بزن.'}}
+else{const i=new Image();i.src=url;i.alt='کاور';$('out').replaceChildren('انگشتت را روی تصویر نگه دار و «ذخیره» را بزن.',i)}};
+$('fmt').oninput=()=>{const a=c.height,b=+$('fmt').value;[...pos,lp].forEach(p=>{if(p.b)p.y+=b-a;else p.y*=b/a});extra.forEach(t=>t.y*=b/a);c.height=b};
+$('file2').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{img2=i;z2={x:0,y:0};URL.revokeObjectURL(u);draw()};i.onerror=()=>$('out').textContent='این عکس باز نشد؛ JPG یا PNG انتخاب کن.';i.src=u};
+$('no2').onclick=()=>{img2=null;$('file2').value='';draw()};
+$('slot').onchange=()=>{if(load())fonts();else $('out').textContent='این سبک خالی است؛ تنظیم کن و ذخیره‌اش کن.'};
+$('undo').onclick=()=>{if(HIST.length<2)return;HIST.pop();const s=JSON.parse(HIST[HIST.length-1]);set(s.v);c.height=+s.v.fmt;pos=s.pos;lp=s.lp;extra=s.extra;sel=null;z=s.z;z2=s.z2;if(s.logo!==logoSrc)setLogo(s.logo);draw();fonts()};
+['change','click'].forEach(n=>$('panel').addEventListener(n,e=>{if(e.target.id!='undo')setTimeout(commit)}));
+apply('پادکستی');load();commit();fonts();document.fonts.ready.then(draw);
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
